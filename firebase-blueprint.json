@@ -1,0 +1,179 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Perfil ligero de atleta EnWan sincronizado en Firestore",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "UID de Firebase Auth del propietario" },
+        "displayName": { "type": "string", "description": "Nombre o apodo deportivo (1-80 chars)" },
+        "email": { "type": "string", "description": "Correo de Google del usuario" },
+        "biologicalSex": { "type": "string", "enum": ["MASCULINO", "FEMENINO"] },
+        "ageYears": { "type": "integer", "description": "Edad en años (14-100)" },
+        "heightCm": { "type": "integer", "description": "Estatura en cm (100-250)" },
+        "currentWeightKg": { "type": "number", "description": "Peso corporal actual en kg (25-350)" },
+        "bmiValue": { "type": "number", "description": "IMC calculado en tiempo real (8-100)" },
+        "goal": { "type": "string", "enum": ["GANAR_MASA", "PERDER_PESO", "MANTENER_SALUD"] },
+        "experienceLevel": { "type": "string", "enum": ["PRINCIPIANTE", "INTERMEDIO", "AVANZADO"] },
+        "environment": { "type": "string", "enum": ["CASA", "GIMNASIO"] },
+        "homeEquipment": { "type": "array", "items": { "type": "string" } },
+        "gymLatitude": { "type": "number" },
+        "gymLongitude": { "type": "number" },
+        "gymRadiusMeters": { "type": "integer" },
+        "sessionDurationMinutes": { "type": "integer", "enum": [20, 30, 45, 60] },
+        "weeklyTargetDays": { "type": "integer", "description": "Días meta por semana (1-7)" },
+        "coachPersonality": { "type": "string", "enum": ["AMIGABLE", "EQUILIBRADO", "RETADOR", "MODO_SARGENTO"] },
+        "coachExigencyLevel": { "type": "integer", "description": "Exigencia 1-10" },
+        "healthDisclaimerAccepted": { "type": "boolean" },
+        "healthDisclaimerAcceptedAtMillis": { "type": "integer" },
+        "voltPoints": { "type": "integer", "description": "Puntos Rayo acumulados" },
+        "nutritionInterestOptIn": { "type": "boolean", "description": "Interés en módulo de nutrición" },
+        "nutritionWaitlist": { "type": "boolean", "description": "Lista de acceso anticipado a planes nutricionales" },
+        "onboardingCompleted": { "type": "boolean", "description": "Indica si completó el onboarding" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp FieldValue.serverTimestamp()" }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "email",
+        "biologicalSex",
+        "ageYears",
+        "heightCm",
+        "currentWeightKg",
+        "bmiValue",
+        "goal",
+        "experienceLevel",
+        "environment",
+        "homeEquipment",
+        "gymRadiusMeters",
+        "sessionDurationMinutes",
+        "weeklyTargetDays",
+        "coachPersonality",
+        "coachExigencyLevel",
+        "healthDisclaimerAccepted",
+        "healthDisclaimerAcceptedAtMillis",
+        "voltPoints",
+        "nutritionInterestOptIn",
+        "onboardingCompleted",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkoutSummary": {
+      "title": "WorkoutSummary",
+      "description": "Resumen ligero de sesión de entrenamiento (sin video ni frames)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "routineTitle": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "totalVolumeKg": { "type": "number" },
+        "completedSets": { "type": "integer" },
+        "voltPointsEarned": { "type": "integer" },
+        "averageHeartRateBpm": { "type": "integer" },
+        "caloriesBurnedKcal": { "type": "number" },
+        "isRescueSession": { "type": "boolean" },
+        "completedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "routineTitle",
+        "durationMinutes",
+        "totalVolumeKg",
+        "completedSets",
+        "voltPointsEarned",
+        "completedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WeightLog": {
+      "title": "WeightLog",
+      "description": "Registro histórico de peso corporal",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "weightKg": { "type": "number" },
+        "bodyFatPercent": { "type": "number" },
+        "note": { "type": "string" },
+        "recordedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "weightKg",
+        "recordedAtMillis",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StreakState": {
+      "title": "StreakState",
+      "description": "Estado de racha de entrenamiento y escudos protectores",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "currentStreakDays": { "type": "integer" },
+        "longestStreakDays": { "type": "integer" },
+        "shieldsAvailable": { "type": "integer" },
+        "lastWorkoutEpochDay": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "currentStreakDays",
+        "longestStreakDays",
+        "shieldsAvailable",
+        "lastWorkoutEpochDay",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NutritionInterest": {
+      "title": "NutritionInterest",
+      "description": "Preferencia ligera de interés en funciones de nutrición deportiva",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "interested": { "type": "boolean" },
+        "focusArea": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "interested",
+        "focusArea",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Perfil y Puntos Rayo del atleta autenticado"
+    },
+    "/users/{userId}/workout_summaries/{sessionId}": {
+      "schema": { "$ref": "#/entities/WorkoutSummary" },
+      "description": "Resúmenes ligeros de sesiones completadas"
+    },
+    "/users/{userId}/weight_logs/{logId}": {
+      "schema": { "$ref": "#/entities/WeightLog" },
+      "description": "Historial de mediciones de peso"
+    },
+    "/users/{userId}/streak_state/{docId}": {
+      "schema": { "$ref": "#/entities/StreakState" },
+      "description": "Estado actual de rachas y escudos del usuario"
+    },
+    "/users/{userId}/nutrition_interest/{docId}": {
+      "schema": { "$ref": "#/entities/NutritionInterest" },
+      "description": "Registro de interés en nutrición del usuario"
+    }
+  }
+}

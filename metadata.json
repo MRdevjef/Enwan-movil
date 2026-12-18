@@ -1,0 +1,6 @@
+{
+  "name": "EnWan",
+  "description": "Aplicación de entrenamiento deportivo Alto Voltaje con seguimiento offline-first en Room y sincronización ligera en Firebase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,282 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Safety net: denegación por defecto
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.biologicalSex in ['MASCULINO', 'FEMENINO'] &&
+             data.ageYears is int && data.ageYears >= 14 && data.ageYears <= 100 &&
+             data.heightCm is int && data.heightCm >= 100 && data.heightCm <= 250 &&
+             data.currentWeightKg is number && data.currentWeightKg >= 25.0 && data.currentWeightKg <= 350.0 &&
+             data.bmiValue is number && data.bmiValue >= 8.0 && data.bmiValue <= 100.0 &&
+             data.goal in ['GANAR_MASA', 'PERDER_PESO', 'MANTENER_SALUD'] &&
+             data.experienceLevel in ['PRINCIPIANTE', 'INTERMEDIO', 'AVANZADO'] &&
+             data.environment in ['CASA', 'GIMNASIO'] &&
+             data.homeEquipment is list && data.homeEquipment.size() >= 1 && data.homeEquipment.size() <= 10 &&
+             (!('gymLatitude' in data) || (data.gymLatitude is number && data.gymLatitude >= -90.0 && data.gymLatitude <= 90.0)) &&
+             (!('gymLongitude' in data) || (data.gymLongitude is number && data.gymLongitude >= -180.0 && data.gymLongitude <= 180.0)) &&
+             data.gymRadiusMeters is int && data.gymRadiusMeters >= 20 && data.gymRadiusMeters <= 500 &&
+             data.sessionDurationMinutes in [20, 30, 45, 60] &&
+             data.weeklyTargetDays is int && data.weeklyTargetDays >= 1 && data.weeklyTargetDays <= 7 &&
+             data.coachPersonality in ['AMIGABLE', 'EQUILIBRADO', 'RETADOR', 'MODO_SARGENTO'] &&
+             data.coachExigencyLevel is int && data.coachExigencyLevel >= 1 && data.coachExigencyLevel <= 10 &&
+             data.healthDisclaimerAccepted is bool &&
+             data.healthDisclaimerAcceptedAtMillis is int && data.healthDisclaimerAcceptedAtMillis >= 0 &&
+             data.voltPoints is int && data.voltPoints >= 0 &&
+             data.nutritionInterestOptIn is bool &&
+             (!('nutritionWaitlist' in data) || data.nutritionWaitlist is bool) &&
+             data.onboardingCompleted is bool;
+    }
+
+    function isValidWorkoutSummary(data) {
+      return data.userId is string &&
+             data.routineTitle is string && data.routineTitle.size() >= 1 && data.routineTitle.size() <= 100 &&
+             data.durationMinutes is int && data.durationMinutes >= 0 && data.durationMinutes <= 600 &&
+             data.totalVolumeKg is number && data.totalVolumeKg >= 0.0 && data.totalVolumeKg <= 500000.0 &&
+             data.completedSets is int && data.completedSets >= 0 && data.completedSets <= 200 &&
+             data.voltPointsEarned is int && data.voltPointsEarned >= 0 && data.voltPointsEarned <= 15000 &&
+             data.completedAtMillis is int && data.completedAtMillis > 0 &&
+             (!('averageHeartRateBpm' in data) || (data.averageHeartRateBpm is int && data.averageHeartRateBpm >= 30 && data.averageHeartRateBpm <= 240)) &&
+             (!('caloriesBurnedKcal' in data) || (data.caloriesBurnedKcal is number && data.caloriesBurnedKcal >= 0.0 && data.caloriesBurnedKcal <= 5000.0)) &&
+             (!('isRescueSession' in data) || data.isRescueSession is bool);
+    }
+
+    function isValidWeightLog(data) {
+      return data.userId is string &&
+             data.weightKg is number && data.weightKg >= 25.0 && data.weightKg <= 350.0 &&
+             data.recordedAtMillis is int && data.recordedAtMillis > 0 &&
+             (!('bodyFatPercent' in data) || (data.bodyFatPercent is number && data.bodyFatPercent >= 2.0 && data.bodyFatPercent <= 70.0)) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 200));
+    }
+
+    function isValidStreakState(data) {
+      return data.userId is string &&
+             data.currentStreakDays is int && data.currentStreakDays >= 0 && data.currentStreakDays <= 36500 &&
+             data.longestStreakDays is int && data.longestStreakDays >= 0 && data.longestStreakDays <= 36500 &&
+             data.shieldsAvailable is int && data.shieldsAvailable >= 0 && data.shieldsAvailable <= 30 &&
+             data.lastWorkoutEpochDay is int && data.lastWorkoutEpochDay >= 0;
+    }
+
+    function isValidNutritionInterest(data) {
+      return data.userId is string &&
+             data.interested is bool &&
+             data.focusArea is string && data.focusArea.size() >= 1 && data.focusArea.size() <= 40;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'email', 'biologicalSex', 'ageYears', 'heightCm',
+                         'currentWeightKg', 'bmiValue', 'goal', 'experienceLevel', 'environment',
+                         'homeEquipment', 'gymRadiusMeters', 'sessionDurationMinutes', 'weeklyTargetDays',
+                         'coachPersonality', 'coachExigencyLevel', 'healthDisclaimerAccepted',
+                         'healthDisclaimerAcceptedAtMillis', 'voltPoints', 'nutritionInterestOptIn',
+                         'onboardingCompleted', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'biologicalSex', 'ageYears', 'heightCm',
+                         'currentWeightKg', 'bmiValue', 'goal', 'experienceLevel', 'environment',
+                         'homeEquipment', 'gymLatitude', 'gymLongitude', 'gymRadiusMeters',
+                         'sessionDurationMinutes', 'weeklyTargetDays', 'coachPersonality',
+                         'coachExigencyLevel', 'healthDisclaimerAccepted', 'healthDisclaimerAcceptedAtMillis',
+                         'voltPoints', 'nutritionInterestOptIn', 'nutritionWaitlist', 'onboardingCompleted', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       isOwner(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'email', 'biologicalSex', 'ageYears', 'heightCm',
+                         'currentWeightKg', 'bmiValue', 'goal', 'experienceLevel', 'environment',
+                         'homeEquipment', 'gymLatitude', 'gymLongitude', 'gymRadiusMeters',
+                         'sessionDurationMinutes', 'weeklyTargetDays', 'coachPersonality',
+                         'coachExigencyLevel', 'healthDisclaimerAccepted', 'healthDisclaimerAcceptedAtMillis',
+                         'voltPoints', 'nutritionInterestOptIn', 'nutritionWaitlist', 'onboardingCompleted', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && isOwner(userId);
+
+      match /workout_summaries/{sessionId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(sessionId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'routineTitle', 'durationMinutes', 'totalVolumeKg',
+                           'completedSets', 'voltPointsEarned', 'completedAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'routineTitle', 'durationMinutes', 'totalVolumeKg',
+                           'completedSets', 'voltPointsEarned', 'averageHeartRateBpm',
+                           'caloriesBurnedKcal', 'isRescueSession',
+                           'completedAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidWorkoutSummary(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(sessionId) &&
+                         isValidWorkoutSummary(incoming()) &&
+                         isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'routineTitle', 'durationMinutes', 'totalVolumeKg',
+                           'completedSets', 'voltPointsEarned', 'averageHeartRateBpm',
+                           'caloriesBurnedKcal', 'isRescueSession',
+                           'completedAtMillis', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+      }
+
+      match /weight_logs/{logId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(logId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(logId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'weightKg', 'recordedAtMillis', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'weightKg', 'bodyFatPercent', 'note',
+                           'recordedAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidWeightLog(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(logId) &&
+                         isValidWeightLog(incoming()) &&
+                         isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'weightKg', 'bodyFatPercent', 'note', 'recordedAtMillis', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(logId) && isOwner(userId);
+      }
+
+      match /streak_state/{docId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(docId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'currentStreakDays', 'longestStreakDays',
+                           'shieldsAvailable', 'lastWorkoutEpochDay', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'currentStreakDays', 'longestStreakDays',
+                           'shieldsAvailable', 'lastWorkoutEpochDay', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidStreakState(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(docId) &&
+                         isValidStreakState(incoming()) &&
+                         isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'currentStreakDays', 'longestStreakDays', 'shieldsAvailable',
+                           'lastWorkoutEpochDay', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(docId) && isOwner(userId);
+      }
+
+      match /nutrition_interest/{docId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isSignedIn() && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(docId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'interested', 'focusArea', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'interested', 'focusArea', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidNutritionInterest(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(docId) &&
+                         isValidNutritionInterest(incoming()) &&
+                         isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'interested', 'focusArea', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(docId) && isOwner(userId);
+      }
+    }
+  }
+}

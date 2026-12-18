@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">EnWan</string>
+    <string name="connectivity_gate_title">Conexión requerida</string>
+    <string name="connectivity_gate_message">EnWan necesita datos móviles o Wi-Fi activos para sincronizar tu progreso y activar tu entrenamiento</string>
+    <string name="connectivity_retry">Reintentar</string>
+    <string name="connectivity_midset_banner">Sin señal · Guardando tu serie en el dispositivo para sincronizar al volver</string>
+    <string name="auth_google_button">Continuar con Google</string>
+    <string name="auth_tagline">Entrena con Alto Voltaje. Cada serie cuenta.</string>
+    <string name="sign_out">Cerrar sesión</string>
+    <string name="onboarding_disclaimer_title">Antes de encender motores</string>
+    <string name="coach_settings_title">Entrenador y Entorno</string>
+    <string name="coach_change_note">Puedes cambiar tu entrenador y exigencia cualquier día desde tu perfil.</string>
+</resources>
